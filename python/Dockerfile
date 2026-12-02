@@ -14,7 +14,7 @@
 # To mount the docker environment and explore:
 #   docker run --rm -it --entrypoint /bin/bash rosetta-python-gen
 
-FROM maven:3.9.11-eclipse-temurin-21
+FROM maven:3.10.2-eclipse-temurin-21
 
 # Set working directory to /mnt (where the repo will be copied)
 WORKDIR /mnt
