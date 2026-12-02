@@ -174,9 +174,9 @@ The legal agreement model in the CDM comprises the following features:
 
     **Legacy Agreements**
 
-    -   1994 ISDA Credit Support Annex VM (Security Interest - New York Law)
-    -   1995 ISDA Credit Support Annex VM (Title Transfer - English Law)
-    -   1995 ISDA Credit Support Deed (Security Interest - English Law)
+    -   1994 ISDA Credit Support Annex VM (Security Interest -- New York Law)
+    -   1995 ISDA Credit Support Annex VM (Title Transfer -- English Law)
+    -   1995 ISDA Credit Support Deed (Security Interest -- English Law)
 
 -   **Composable and normalised model representation** of the eligible
     collateral schedule for initial and variation margin into a directly
@@ -307,15 +307,41 @@ the CDM `LegalAgreement` data type.
 
 ### Umbrella Agreement
 
-`UmbrellaAgreement` is a data type used to specify the applicability of
-Umbrella Agreement terms, relevant specific language, and underlying
-entities associated with the umbrella agreement.
+Umbrella agreements represent a structural variation on the traditional ISDA
+Master Agreement documentation framework, designed to accommodate relationships
+involving multiple counterparties rather than a bilateral relationship with two
+counterparties. Rather than creating liability across all parties, an umbrella
+arrangement typically establishes separate and legally independent agreements
+between the dealer, or sometimes multiple dealer entities within the same group,
+and each individual counterparty listed, even though these are documented within
+a single document for administrative efficiency. In this structure, each
+counterparty is liable only for its own transactions, and the consolidated
+documentation serves primarily as a practical mechanism to streamline execution
+and document management.
 
-The below snippet represents the `UmbrellaAgreement` data type.
+Umbrella agreements are an important efficiency tool, but their legal effect
+depends on preserving the separation of the underlying bilateral relationships
+they document. Differences in jurisdiction, entity type, regulatory status or
+collateral terms across participating counterparties may affect enforceability,
+netting analysis, risk allocation and operational processing. For example,
+collateral eligibility, thresholds or minimum transfer amounts may differ
+between underlying counterparties, even though the relevant relationships are
+recorded within one umbrella document.
+
+The Umbrella structure in CDM supports this allowing either a 1:1 relationship
+to be created for each principal or defining a 1:many relationship between a
+principal and multiple funds where the terms are identical.
 
 ``` Haskell
 type UmbrellaAgreement:
-  agreementSet UmbrellaAgreementSet (1..*)
+    agreementSet UmbrellaAgreementSet (1..*)
+```
+
+``` Haskell
+type UmbrellaAgreementSet:
+    agreement Agreement (1..1)
+    party UmbrellaAgreementParty (2..*)
+    additionalLanguage string (0..1)
 ```
 
 ### Agreement Content
@@ -375,33 +401,6 @@ type Counterparty:
 The modelling approach for elective provisions and the master agreement schedule
 are explained in further detail in the corresponding sections below.
 
-## Umbrella Agreements
-
-Umbrella agreements represent a structural variation on the traditional ISDA
-Master Agreement documentation framework, designed to accommodate relationships
-involving multiple counterparties rather than a bilateral relationship with two
-counterparties. Rather than creating liability across all parties, an umbrella
-arrangement typically establishes separate and legally independent agreements
-between the dealer, or sometimes multiple dealer entities within the same group,
-and each individual counterparty listed, even though these are documented within
-a single document for administrative efficiency. In this structure, each
-counterparty is liable only for its own transactions, and the consolidated
-documentation serves primarily as a practical mechanism to streamline execution
-and document management.
-
-Umbrella agreements are an important efficiency tool, but their legal effect
-depends on preserving the separation of the underlying bilateral relationships
-they document. Differences in jurisdiction, entity type, regulatory status or
-collateral terms across participating counterparties may affect enforceability,
-netting analysis, risk allocation and operational processing. For example,
-collateral eligibility, thresholds or minimum transfer amounts may differ
-between underlying counterparties, even though the relevant relationships are
-recorded within one umbrella document.
-
-The Umbrella structure in CDM supports this allowing either a 1:1 relationship
-to be created for each principal or defining a 1:many relationship between a
-principal and multiple funds where the terms are identical.
-
 ## Contract Amendments
 
 Amendments are not always drafted in a single form and, in practice, they may
@@ -425,11 +424,18 @@ To support this requirement the CDM has been updated to support the capture of
 these contractual changes and the application of these changes to the overall
 digitised document elections and parties.
 
-Within CDM a Business Event had previously been defined to trade information.
+Within CDM, a Business Event had previously been limited to define to trade information only.
 This structure has been extended to support the capture of Legal Agreement
 changes, and this structure has been defined within the `AgreementEvent` type.
 
-This structure can be navigated to through the `AgreementEvent` `[rootType]`.
+This structure can be navigated to through the `AgreementEvent` type.
+
+``` Haskell
+type AgreementEvent extends AgreementEventInstruction: 
+[rootType]
+    eventQualifier string (0..1)
+    after LegalAgreement (0..*)
+```
 
 ## Election Provisions
 
