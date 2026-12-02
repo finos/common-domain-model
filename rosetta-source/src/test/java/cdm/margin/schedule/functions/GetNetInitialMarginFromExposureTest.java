@@ -72,6 +72,9 @@ class GetNetInitialMarginFromExposureTest extends AbstractFunctionTest {
             "10000000,   300000,  -500000,  320000",
             // Net replacement cost exactly zero
             "10000000,   200000,  -200000,  320000",
+            // Net replacement cost between -2/3 and 0 of gross: previously 0.4G + 0.6G * (-1/3) = 16m;
+            // with the floor NGR = 0, so net IM is 40% of gross IM
+            "1000000000, 3000000, -4000000, 32000000",
     })
     void shouldComputeNetInitialMargin(String notional, String mtm1, String mtm2, String expected) {
         Exposure exposure = exposure(position(notional, mtm1), position(notional, mtm2));
@@ -82,6 +85,7 @@ class GetNetInitialMarginFromExposureTest extends AbstractFunctionTest {
                 "net initial margin was " + result.getNetInitialMargin().getValue());
         assertEquals("USD", result.getNetInitialMargin().getUnit().getCurrency().getValue());
     }
+
 
     private static Exposure exposure(Position... positions) {
         return Exposure.builder()
