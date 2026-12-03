@@ -432,6 +432,7 @@ This structure can be navigated to through the `AgreementEvent` type.
 
 ``` Haskell
 type AgreementEvent extends AgreementEventInstruction: 
+[metadata key]
 [rootType]
     eventQualifier string (0..1)
     after LegalAgreement (0..*)
