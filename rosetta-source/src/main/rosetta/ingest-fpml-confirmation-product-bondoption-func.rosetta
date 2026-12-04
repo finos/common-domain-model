@@ -12,7 +12,6 @@ import cdm.product.common.settlement.*
 import cdm.product.template.*
 
 import fpml.consolidated.* as fpml
-import fpml.consolidated.asset.* as fpml
 import fpml.consolidated.bond.option.* as fpml
 
 func MapBondOptionCounterpartyList:
@@ -95,6 +94,9 @@ func MapBondOptionPayout:
                             quantitySchedule: MapOptionBaseExtendedQuantityListWithAddress(
                                         fpmlBondOption
                                     ),
+                            priceSchedule: MapOptionBaseExtendedToPriceScheduleListWithAddress(
+                                        fpmlBondOption
+                                    ),
                             ...
                         },
                     settlementTerms: MapOptionSettlementModelToSettlementTerms(
@@ -166,15 +168,7 @@ func MapBondOptionPriceQuantityList:
 
     add priceQuantityList:
         PriceQuantity {
-            price:
-                PriceSchedule {
-                    priceType: empty,
-                    derivedQuantity: MapOptionBaseExtendedDervivedQuantityWithLocation(
-                                fpmlBondOption
-                            )
-                            filter unit -> currency exists,
-                    ...
-                },
+            price: MapOptionBaseExtendedToPriceScheduleListWithLocation(fpmlBondOption),
             quantity: MapOptionBaseExtendedQuantityWithLocation(fpmlBondOption)
                     filter unit -> financialUnit exists,
             observable: MapAssetToObservableWithLocation(fpmlUnderlyingAsset),
