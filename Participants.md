@@ -33,6 +33,7 @@ Below is the list of [participants](GOVERNANCE.md#1-roles) in CDM, who have comm
 - Yuan Bradley, ISDA, Date of enrollment: 11th Mar 2026
 - Ravi Sukheja, ISDA, Date of enrollment: 21st Apr 2026
 - Ben Sovocool, Individual, Date of enrollment: 27th Nov 2026
+- Xamit Kadirbekov, GERO, Date of enrollment: 5th Dec 2026
 
 ## How to enroll as a participant
 In order to enroll as a participant in the {standard name} project, please submit a Pull Request to this [participants](#participants) file listing your name, organization, and date of enrollment, by following the steps described below. 
