@@ -13,6 +13,7 @@ func YearFraction: <"The fraction of a year represented by a date range">
         endDate date (1..1) <"The end date of the range for which the year fraction is required">
         terminationDate date (0..1) <"The termination date of the payout; this is needed for some day count fractions">
         periodsInYear int (0..1) <"The number of periods in a year in the payout; this is needed for some day count fractions">
+        businessDaysInPeriod int (0..1) <"The number of business days in the period, required for CAL/252">
     output:
         result number (1..1) <"The fraction of a year represented by period from the startDate to the endDate">
 
@@ -153,8 +154,10 @@ func YearFraction(dayCountFractionEnum: DayCountFractionEnum -> ACT_365L): <"'20
 
 func YearFraction(dayCountFractionEnum: DayCountFractionEnum -> CAL_252): <"'2021 ISDA Definitions Section 4.6.1(x): if 'Calculation/252' is specified, the actual number of Calculation Days in the relevant Calculation Period or Compounding Period divided by 252, calculated as follows: [daysInPeriod/252], where 'daysInPeriod' is, unless otherwise specified in the Confirmation, in respect of the relevant Floating Amount or Fixed Amount to which this Day Count Fraction applies, the Business Days in the relevant Calculation Period or Compounding Period determined by reference to the Business Day and Business Day Convention applicable to the determination of such Floating Amount or Fixed Amount, as applicable.">
     [calculation]
-    alias daysInPeriod: DateDifference(startDate, endDate)
-    set result: daysInPeriod / 252
+    condition BusinessDaysInPeriodRequired: <"CAL/252 requires an explicit business-day count; calendar days must not be substituted.">
+        businessDaysInPeriod exists
+
+    set result: businessDaysInPeriod / 252
 
 func YearFractionForOneDay: <"Return the year fraction represented by a single day, i.e 1 / dayCountBasis, where daycountBasis represents the denominator of the day count fraction. This perhaps should take into account leap years, though the ISDA compounding formulas do not cover ACT basis at the moment.">
     [calculation]

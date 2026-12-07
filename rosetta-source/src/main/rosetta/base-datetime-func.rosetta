@@ -318,6 +318,23 @@ func IsBusinessDay: <"returns an indicator of whether the supplied date is a goo
     set isGoodBusinessDay:
         if weekend then False else if holiday then False else True
 
+func BusinessDaysBetween: <"Counts business days in the half-open period [startDate, endDate), using the supplied business centers for weekends and holidays.">
+    inputs:
+        startDate date (1..1)
+        endDate date (1..1)
+        businessCenters BusinessCenter (0..*)
+    output:
+        businessDays int (1..1)
+
+    condition OrderedDates: <"The end date must not precede the start date.">
+        startDate <= endDate
+
+    set businessDays:
+        if startDate = endDate
+        then 0
+        else (if IsBusinessDay(startDate, businessCenters) then 1 else 0)
+            + BusinessDaysBetween(AddDays(startDate, 1), endDate, businessCenters)
+
 func AddBusinessDays: <"Returns a good business date that has been offset by the given number of business days given the supplied business centers. A negative value implies an earlier date (before the supplied originalDate), and a positive value a later date (after the supplied date).">
     inputs:
         originalDate date (1..1) <"date to be shifted. If not a good business day, a supplied shift of 0 will shift it to the next business day">

@@ -1,6 +1,7 @@
 namespace cdm.product.asset.calculation: <"Product-related, asset class-specific calculation concepts, such as day counting and calculating accruals.">
 version "${project.version}"
 
+import cdm.base.datetime.*
 import cdm.base.datetime.daycount.*
 import cdm.base.math.*
 import cdm.observable.asset.*
@@ -241,4 +242,9 @@ func CalculateYearFraction: <"Calculate the year fraction for a single calculati
                 interestRatePayout -> calculationPeriodDates -> calculationPeriodFrequency
             )
 
-    set yearFrac: YearFraction(dcf, start, end, termination, periodsInYear)
+    alias businessDaysInPeriod:
+        if dcf = DayCountFractionEnum -> CAL_252
+        then BusinessDaysBetween(start, end,
+            GetAllBusinessCenters(interestRatePayout -> calculationPeriodDates -> calculationPeriodDatesAdjustments -> businessCenters))
+
+    set yearFrac: YearFraction(dcf, start, end, termination, periodsInYear, businessDaysInPeriod)
