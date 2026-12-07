@@ -10,7 +10,7 @@ import cdm.product.asset.InterestRatePayout;
 import cdm.product.asset.calculation.functions.CalculateYearFraction;
 import cdm.product.common.schedule.CalculationPeriod;
 import cdm.product.common.schedule.CalculationPeriodBase;
-import cdm.product.common.schedule.CalculationPeriodFrequency;
+import cdm.base.datetime.CalculationPeriodFrequency;
 import cdm.product.common.schedule.functions.PeriodsInYear;
 import cdm.product.common.schedule.CalculationPeriodDates;
 import com.google.inject.Binder;
