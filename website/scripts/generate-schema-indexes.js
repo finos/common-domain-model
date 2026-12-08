@@ -1,8 +1,8 @@
+#!/usr/bin/env node
 /*
  * Copyright 2021 FINOS and CDM Participants
  * SPDX-License-Identifier: Apache-2.0
  */
-#!/usr/bin/env node
 
 /**
  * Generates index.html files for each schema version directory

@@ -1,8 +1,8 @@
+#!/usr/bin/env node
 /*
  * Copyright 2021 FINOS and CDM Participants
  * SPDX-License-Identifier: Apache-2.0
  */
-#!/usr/bin/env node
 
 /**
  * Downloads CDM JSON schemas from Maven Central to static/schemas/{version}/
