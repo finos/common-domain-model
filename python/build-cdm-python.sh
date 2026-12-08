@@ -79,7 +79,8 @@ python3 -m pip install --upgrade pip
 cd "${PYTHON_TARGET}"
 
 # Build and install the generated Python package
-cp "${PROJECT_ROOT}/python/README.md" .
+# setuptools puts LICENSE* and NOTICE* beside the package into the wheel
+cp "${PROJECT_ROOT}/python/README.md" "${PROJECT_ROOT}/LICENSE.md" "${PROJECT_ROOT}/NOTICE.md" .
 python3 -m pip wheel --no-deps --only-binary :all: --wheel-dir . .
 WHEEL_FILE=$(ls ./*-*-py3-none-any.whl | head -n 1)
 if [[ ! -f "${WHEEL_FILE}" ]]; then
