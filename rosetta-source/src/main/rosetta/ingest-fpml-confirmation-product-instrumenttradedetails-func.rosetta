@@ -412,8 +412,33 @@ func MapInstrumentTradeDetailsPriceQuantityList: <"Maps the price, quantity and 
     alias fpmlNumber: <"The traded amount, when expressed as a number of units, e.g. shares or contracts.">
         fpmlInstrumentTradeDetails -> quantity -> number
 
-    alias fpmlQuote: <"The price of the trade: the first quote carried by the instrument pricing or, when absent, the trade-level quotation. The measure type of the quote is not taken into account.">
-        fpmlInstrumentTradeDetails -> pricing -> quote first default fpmlQuotation
+    alias fpmlQuoteList: <"The quotes carried by the instrument pricing.">
+        fpmlInstrumentTradeDetails -> pricing -> quote
+
+    alias fpmlNetQuote: <"The transacted price excluding fees and commissions.">
+        fpmlQuoteList
+            filter measureType -> value = "TransactedNetPrice"
+            then first
+
+    alias fpmlGrossQuote: <"The transacted price including fees and commissions.">
+        fpmlQuoteList
+            filter measureType -> value = "TransactedGrossPrice"
+            then first
+
+    alias fpmlFirstQuote: <"The first quote carried by the instrument pricing.">
+        fpmlQuoteList first
+
+    alias fpmlQuote: <"The price of the trade: the transacted net price, then the transacted gross price, then the first quote carried by the instrument pricing, then the trade-level quotation.">
+        if fpmlNetQuote exists then fpmlNetQuote
+        else if fpmlGrossQuote exists then fpmlGrossQuote
+        else if fpmlFirstQuote exists then fpmlFirstQuote
+        else fpmlQuotation
+
+    alias fpmlPrincipalAmount: <"The principal amount on the same basis as the price: the net amount for a transacted net price and the gross amount for a transacted gross price. No principal amount is associated with any other type of quote.">
+        if fpmlQuote -> measureType -> value = "TransactedNetPrice"
+        then fpmlInstrumentTradeDetails -> principal -> principalAmount -> net
+        else if fpmlQuote -> measureType -> value = "TransactedGrossPrice"
+        then fpmlInstrumentTradeDetails -> principal -> principalAmount -> gross
 
     alias fpmlMultiplier: <"The contract multiplier of a listed future or option.">
         fpmlUnderlyingAsset switch
@@ -490,6 +515,16 @@ func MapInstrumentTradeDetailsPriceQuantityList: <"Maps the price, quantity and 
                                 ...
                             },
                         priceType: AssetPrice,
+                        derivedQuantity: if fpmlPrincipalAmount exists
+                                then NonNegativeQuantitySchedule {
+                                        value: fpmlPrincipalAmount,
+                                        unit:
+                                            UnitType {
+                                                currency: priceCurrency,
+                                                ...
+                                            },
+                                        ...
+                                    },
                         ...
                     },
             quantity: CreateQuantityWithLocation(
