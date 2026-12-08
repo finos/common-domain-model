@@ -1,3 +1,7 @@
+/*
+ * Copyright 2021 FINOS and CDM Participants
+ * SPDX-License-Identifier: Apache-2.0
+ */
 import React from 'react';
 import classnames from 'classnames';
 import Layout from '@theme/Layout';

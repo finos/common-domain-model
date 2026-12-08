@@ -1,3 +1,9 @@
+<!--
+
+    Copyright 2021 FINOS and CDM Participants
+    SPDX-License-Identifier: Apache-2.0
+
+-->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
@@ -258,6 +264,69 @@
             </plugins>
         </pluginManagement>
         <plugins>
+            <!-- Licence headers: "mvn license:format" adds missing ones; every build fails while one is missing -->
+            <plugin>
+                <groupId>com.mycila</groupId>
+                <artifactId>license-maven-plugin</artifactId>
+                <version>5.1.2</version>
+                <inherited>false</inherited>
+                <configuration>
+                    <!-- One run from the root checks every module's files -->
+                    <aggregate>true</aggregate>
+                    <strictCheck>true</strictCheck>
+                    <licenseSets>
+                        <licenseSet>
+                            <header>license/header.txt</header>
+                            <!-- The defaults exclude .github/**, which holds the CI workflows -->
+                            <useDefaultExcludes>false</useDefaultExcludes>
+                            <includes>
+                                <include>**/src/main/java/**/*.java</include>
+                                <include>**/src/test/java/**/*.java</include>
+                                <include>rosetta-source/src/main/rosetta/*.rosetta</include>
+                                <include>tests/src/test/resources/rosetta/*.rosetta</include>
+                                <include>**/pom.xml</include>
+                                <include>settings.xml</include>
+                                <include>allow-list.xml</include>
+                                <include>**/checkstyle*.xml</include>
+                                <include>**/assembly.xml</include>
+                                <include>**/src/test/resources/logback-test.xml</include>
+                                <include>.github/**/*.yml</include>
+                                <include>.github/license-scanning/*.xml</include>
+                                <include>.github/license-scanning/*.py</include>
+                                <include>codefresh.yml</include>
+                                <include>netlify.toml</include>
+                                <include>rosetta-source/daml.yaml</include>
+                                <include>rosetta-source/src/main/resources/rune-config.yml</include>
+                                <include>rosetta-source/src/main/resources/build-resources/*.sh</include>
+                                <include>python/**/*.sh</include>
+                                <include>python/**/*.py</include>
+                                <include>python/Dockerfile</include>
+                                <include>website/*.js</include>
+                                <include>website/scripts/*.js</include>
+                                <include>website/src/**/*.js</include>
+                            </includes>
+                            <excludes>
+                                <exclude>**/target/**</exclude>
+                                <exclude>**/src/generated/**</exclude>
+                                <exclude>**/node_modules/**</exclude>
+                            </excludes>
+                        </licenseSet>
+                    </licenseSets>
+                    <mapping>
+                        <rosetta>SLASHSTAR_STYLE</rosetta>
+                        <toml>SCRIPT_STYLE</toml>
+                    </mapping>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>check-license-headers</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>

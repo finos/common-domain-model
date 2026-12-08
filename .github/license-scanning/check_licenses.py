@@ -1,3 +1,8 @@
+#
+# Copyright 2021 FINOS and CDM Participants
+# SPDX-License-Identifier: Apache-2.0
+#
+
 """Fail if a dependency in a license-maven-plugin report has no allowed licence.
 
 Usage: python3 check_licenses.py <licenses.xml> <allowed-licenses.txt>

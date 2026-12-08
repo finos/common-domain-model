@@ -1,4 +1,9 @@
 #!/bin/bash
+#
+# Copyright 2021 FINOS and CDM Participants
+# SPDX-License-Identifier: Apache-2.0
+#
+
 ARTIFACT_ID=$1
 RELEASE_NAME=$2
 PACKAGING=$3
