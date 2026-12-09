@@ -212,3 +212,7 @@ If you would like to get in touch with the CDM maintainer team, contact them thr
 Copyright 2021 FINOS and CDM Participants
 
 Specifications in the repository are subject to the Community Specification License 1.0 available in the [LICENSE.md](LICENSE.md) file.
+
+Source code in the repository, and the code generated from the model, is subject to the Apache License, Version 2.0, available in the [LICENSES/SOURCE-CODE-LICENSE](LICENSES/SOURCE-CODE-LICENSE) file. That covers the Java, Python and JavaScript sources, the tests, and the build, CI and configuration files. Each such file names its licences in an `SPDX-License-Identifier` line at the top.
+
+The model itself, the Rune files under `rosetta-source/src/main/rosetta`, and the documentation are specifications.
