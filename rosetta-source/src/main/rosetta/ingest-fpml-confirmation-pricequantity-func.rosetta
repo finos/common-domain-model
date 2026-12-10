@@ -468,20 +468,6 @@ func MapFixedOrFloatingCalculationAmountToQuantityListWithAddress:
                     fpmlLeg
                 )
 
-func MapOptionBaseExtendedDervivedQuantityWithLocation:
-    inputs:
-        fpmlOptionBaseExtended fpml.OptionBaseExtended (0..1)
-    output:
-        quantityList NonNegativeQuantitySchedule (0..1)
-            [metadata location]
-
-    set quantityList:
-        if fpmlOptionBaseExtended -> notionalAmount exists
-        then CreateQuantityWithLocation(
-                    MapMoneyToQuantity(fpmlOptionBaseExtended -> notionalAmount),
-                    CreateQuantityKey("notionalAmount", empty)
-                )
-
 func MapOptionBaseExtendedQuantityWithLocation:
     inputs:
         fpmlOptionBaseExtended fpml.OptionBaseExtended (0..1)
@@ -509,9 +495,7 @@ func MapOptionBaseExtendedQuantityListWithAddress:
             [metadata address]
 
     set quantityList:
-        if fpmlOptionBaseExtended -> notionalAmount exists
-        then CreateQuantityWithAddress(CreateQuantityKey("notionalAmount", empty))
-        else if fpmlOptionBaseExtended -> numberOfOptions exists
+        if fpmlOptionBaseExtended -> numberOfOptions exists
         then CreateQuantityWithAddress(CreateQuantityKey("numberOfOptions", empty))
 
 func MapEquityDerivativeBaseQuantityWithLocation:
@@ -695,18 +679,25 @@ func MapCommodityNotionalQuantityToQuantityListWithLocation:
         nonNegativeQuantitySchedule NonNegativeQuantitySchedule (0..1)
             [metadata location]
 
+    alias quantityUnit:
+        fpmlNotionalQuantity -> quantityUnit default fpmlNotionalQuantitySchedule -> notionalStep first -> quantityUnit
+
     set nonNegativeQuantitySchedule:
-        MapCommodityNotionalQuantityToQuantityWithLocation(
-                fpmlNotionalQuantity -> quantity,
-                empty,
-                fpmlNotionalQuantity -> quantityUnit,
-                fpmlNotionalQuantity -> quantityFrequency,
-                fpmlLeg,
-                MapCommodityTotalNotionalQuantityToQuantityWithLocation(
-                        totalNotionalQuantity,
-                        fpmlNotionalQuantity -> quantityUnit default fpmlNotionalQuantitySchedule -> notionalStep first -> quantityUnit,
-                        fpmlLeg
-                    ) -> value
+        if fpmlNotionalQuantity -> quantity exists
+        then CreateQuantityWithLocation(
+                    MapQuantityUnitAmountToQuantity(
+                            fpmlNotionalQuantity -> quantity,
+                            empty,
+                            quantityUnit,
+                            fpmlNotionalQuantity -> quantityFrequency,
+                            totalNotionalQuantity
+                        ),
+                    CreateQuantityKey("totalNotionalQuantity", fpmlLeg)
+                )
+        else MapCommodityTotalNotionalQuantityToQuantityWithLocation(
+                totalNotionalQuantity,
+                quantityUnit,
+                fpmlLeg
             )
 
 func MapCommodityNotionalQuantityToQuantityWithAddress:
@@ -1581,6 +1572,38 @@ func MapCommodityOptionStrikePriceSchedule:
         fpmlCommodityStrikePriceDateList date (0..*)
     output:
         strikePriceSchedule DatedValue (0..*)
+
+func MapOptionBaseExtendedToPriceScheduleListWithLocation:
+    inputs:
+        fpmlOptionBaseExtended fpml.OptionBaseExtended (0..1)
+    output:
+        priceList PriceSchedule (0..1)
+            [metadata location]
+
+    alias fpmlNotional: fpmlOptionBaseExtended -> notionalAmount
+
+    set priceList:
+        if fpmlNotional exists
+        then PriceSchedule {
+            priceType: empty,
+            derivedQuantity: MapMoneyToQuantity(fpmlNotional),
+            ...
+        } with-meta {
+            location: CreatePriceKey("derivedQuantity", empty)
+        }
+
+func MapOptionBaseExtendedToPriceScheduleListWithAddress:
+    inputs:
+        fpmlOptionBaseExtended fpml.OptionBaseExtended (0..1)
+    output:
+        priceList PriceSchedule (0..1)
+            [metadata address]
+
+    alias fpmlNotional: fpmlOptionBaseExtended -> notionalAmount
+
+    set priceList:
+        if fpmlNotional exists
+        then CreatePriceWithAddress(CreatePriceKey("derivedQuantity", empty))
 
 func CreateObservableKey:
     inputs:
