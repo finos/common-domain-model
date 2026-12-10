@@ -9,11 +9,15 @@ on:
       - '**/pom.xml'
       - '.github/license-scanning/**'
       - '.github/workflows/license-scanning.yml'
+      - 'LICENSE.md'
+      - 'rosetta-source/src/main/resources/documents/license-terms.md'
   pull_request:
     paths:
       - '**/pom.xml'
       - '.github/license-scanning/**'
       - '.github/workflows/license-scanning.yml'
+      - 'LICENSE.md'
+      - 'rosetta-source/src/main/resources/documents/license-terms.md'
 
 env:
   REPORT_PATH: "target/generated-resources/licenses.xml"
@@ -23,6 +27,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  licence-terms:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Check the licence terms Rosetta shows match LICENSE.md
+      run: cmp LICENSE.md rosetta-source/src/main/resources/documents/license-terms.md
   scan:
     runs-on: ubuntu-latest
     steps:
