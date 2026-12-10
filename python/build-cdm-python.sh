@@ -1,4 +1,8 @@
 #!/bin/bash
+#
+# Copyright 2021 FINOS and CDM Participants
+# SPDX-License-Identifier: Apache-2.0
+#
 
 set -euo pipefail
 set -x

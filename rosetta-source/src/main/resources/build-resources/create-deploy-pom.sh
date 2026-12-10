@@ -1,4 +1,9 @@
 #!/bin/bash
+#
+# Copyright 2021 FINOS and CDM Participants
+# SPDX-License-Identifier: Apache-2.0
+#
+
 ARTIFACT_ID=$1
 RELEASE_NAME=$2
 PACKAGING=$3
@@ -41,8 +46,8 @@ cat > pom.xml <<EOF
 
     <licenses>
         <license>
-            <name>Community Specification License 1.0</name>
-            <url>https://github.com/finos/common-domain-model/blob/master/LICENSE.md</url>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
         </license>
     </licenses>
 
