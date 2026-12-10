@@ -22,12 +22,9 @@ type AssetBase: <"The base data type to specify common attributes for all Assets
     ancillaryPartyRole AssetAncillaryPartyRole (0..*) <"The role of a party with indirect participation in the asset (i.e. transfer agent).">
     assetType AssetTypeEnum (1..1) <"Specifies the type of asset.">
 
-    condition RoleIsExchange: <"If Exchange is specified, it must be an exchange-listed Instrument.">
-        if partyRole -> role = Exchange then isExchangeListed = True
-
-    condition ExchangeListed: <"if isExchangeListed is true then partyRole is Exchange.">
-        if isExchangeListed and partyRole exists
-        then partyRole -> role = Exchange
+    condition RoleIsExchange: <"An Exchange role requires the asset to be exchange-listed.">
+        if partyRole -> role = Exchange or ancillaryPartyRole -> role contains Exchange
+        then isExchangeListed = True
 
     condition IssuerRole: <"If the asset type is a security then the role must be issuer.">
         if assetType = Security and partyRole exists
