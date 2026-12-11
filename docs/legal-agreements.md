@@ -106,8 +106,9 @@ representation are summarized below:
     legal definition).
 
 The scope of the CDM legal agreement model includes a generic Master Agreement 
-Schedule representation, as well as all of the types of ISDA credit support 
-documents. The legal agreement model is explained below, including examples and 
+Schedule representation, all of the types of ISDA credit support documents, 
+the representation of umbrella agreements, and the representation of contract 
+amendments. The legal agreement model is explained below, including examples and 
 references to these types of documents.
 
 The topics covered in this section are listed below:
@@ -115,6 +116,8 @@ The topics covered in this section are listed below:
 -   Modelling Approach
 -   Legal Agreement Data Structure
 -   Linking Legal Agreements to contracts
+-   Umbrella Agreements
+-   Contract Amendments
 
 ## Modelling Approach
 
@@ -168,6 +171,12 @@ The legal agreement model in the CDM comprises the following features:
     -   ISDA 2016 CSA for VM (Loan -- Japanese Law)
     -   ISDA 2016 CSA for VM (Title Transfer -- Irish Law)
     -   ISDA 2016 CSA for VM (Title Transfer -- French Law)
+
+    **Legacy Agreements**
+
+    -   1994 ISDA Credit Support Annex VM (Security Interest -- New York Law)
+    -   1995 ISDA Credit Support Annex VM (Title Transfer -- English Law)
+    -   1995 ISDA Credit Support Deed (Security Interest -- English Law)
 
 -   **Composable and normalised model representation** of the eligible
     collateral schedule for initial and variation margin into a directly
@@ -282,7 +291,9 @@ for example an agreement identifier, which is an optional attribute.
 Related agreements attribute is used to specify any higher-level
 agreement(s) that may govern the agreement, either as a reference to
 such agreements when specified as part of the CDM, or through
-identification of some of the key terms of those agreements.
+identification of some of the key terms of those agreements. This same attribute
+is used to reference an agreement being amended, as described under
+[Contract Amendments](#contract-amendments) below.
 
 ---
 **Note:**
@@ -296,15 +307,41 @@ the CDM `LegalAgreement` data type.
 
 ### Umbrella Agreement
 
-`UmbrellaAgreement` is a data type used to specify the applicability of
-Umbrella Agreement terms, relevant specific language, and underlying
-entities associated with the umbrella agreement.
+Umbrella agreements represent a structural variation on the traditional ISDA
+Master Agreement documentation framework, designed to accommodate relationships
+involving multiple counterparties rather than a bilateral relationship with two
+counterparties. Rather than creating liability across all parties, an umbrella
+arrangement typically establishes separate and legally independent agreements
+between the dealer, or sometimes multiple dealer entities within the same group,
+and each individual counterparty listed, even though these are documented within
+a single document for administrative efficiency. In this structure, each
+counterparty is liable only for its own transactions, and the consolidated
+documentation serves primarily as a practical mechanism to streamline execution
+and document management.
 
-The below snippet represents the `UmbrellaAgreement` data type.
+Umbrella agreements are an important efficiency tool, but their legal effect
+depends on preserving the separation of the underlying bilateral relationships
+they document. Differences in jurisdiction, entity type, regulatory status or
+collateral terms across participating counterparties may affect enforceability,
+netting analysis, risk allocation and operational processing. For example,
+collateral eligibility, thresholds or minimum transfer amounts may differ
+between underlying counterparties, even though the relevant relationships are
+recorded within one umbrella document.
+
+The Umbrella structure in CDM supports this allowing either a 1:1 relationship
+to be created for each principal or defining a 1:many relationship between a
+principal and multiple funds where the terms are identical.
 
 ``` Haskell
 type UmbrellaAgreement:
-  agreementSet UmbrellaAgreementSet (1..*)
+    agreementSet UmbrellaAgreementSet (1..*)
+```
+
+``` Haskell
+type UmbrellaAgreementSet:
+    agreement Agreement (1..1)
+    party UmbrellaAgreementParty (2..*)
+    additionalLanguage string (0..1)
 ```
 
 ### Agreement Content
@@ -363,6 +400,43 @@ type Counterparty:
 
 The modelling approach for elective provisions and the master agreement schedule
 are explained in further detail in the corresponding sections below.
+
+## Contract Amendments
+
+Amendments are not always drafted in a single form and, in practice, they may
+operate in several ways. An amendment may replace specific words in a
+provision, for example to adjust the operation of a bankruptcy event of default
+or an automatic early termination election. It may replace an entire paragraph
+or section, or it may amend and restate a document, making it necessary to
+understand what has changed by comparing the prior and restated versions.
+
+During the lifecycle of a Credit Support Agreement amendments may be requested
+to the original agreements. These amendments can cover any number of legal
+concepts, while some will result in amendments to contractual terms others may
+be the addition or removal of funds to an agreement such as an amendment to an
+Umbrella agreement.
+
+Each change brought about through an amendment must be captured to simplify the
+process of auditing when contractual changes occur and reducing the manual
+process of reviewing documents.
+
+To support this requirement the CDM has been updated to support the capture of
+these contractual changes and the application of these changes to the overall
+digitised document elections and parties.
+
+Within CDM, a Business Event had previously been limited to define to trade information only.
+This structure has been extended to support the capture of Legal Agreement
+changes, and this structure has been defined within the `AgreementEvent` type.
+
+This structure can be navigated to through the `AgreementEvent` type.
+
+``` Haskell
+type AgreementEvent extends AgreementEventInstruction: 
+[metadata key]
+[rootType]
+    eventQualifier string (0..1)
+    after LegalAgreement (0..*)
+```
 
 ## Election Provisions
 
