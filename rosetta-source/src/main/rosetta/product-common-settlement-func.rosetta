@@ -30,7 +30,8 @@ func UpdateAmountForEachMatchingQuantity: <"Updates any price or quantity from t
                                                 priceQuantity -> quantity,
                                                 change,
                                                 direction
-                                            )
+                                            ),
+                                        change
                                     ),
                     quantity: priceQuantity -> quantity
                             extract
@@ -45,30 +46,41 @@ func UpdateAmountForEachMatchingQuantity: <"Updates any price or quantity from t
                 }
             ]
 
-func RescaleDerivedQuantity: <"Keeps price.derivedQuantity consistent with its sibling quantity after a QuantityChange across both scalar values and step schedules (datedValue). Rescales derivedQuantity.value and derivedQuantity.datedValue to effective siblingQuantity * updatedPrice only when derivedQuantity is populated, updatedPrice.perUnitOf matches the sibling quantity's unit, AND the price itself (both value and datedValue schedule) did not change (e.g. an equity partial termination or scheduled quantity step change that only adjusts the quantity). When the price also changed - as in a stock split, where quantity and price both scale by inverse factors so total notional is preserved by construction - the existing derivedQuantity is retained. Prices without derivedQuantity, or where perUnitOf does not match the sibling unit (e.g. spread on an interest-rate payout, or currency-only PriceQuantity rows), are returned unchanged.">
+func RescaleDerivedQuantity: <"Keeps price.derivedQuantity consistent with its sibling quantity after a QuantityChange across both scalar values and step schedules (datedValue). Rescales derivedQuantity.value (when populated) and derivedQuantity.datedValue steps on or after the matched quantity instruction's effectiveDate (preserving any existing derivedQuantity.datedValue steps prior to that effectiveDate) to effective siblingQuantity * updatedPrice only when derivedQuantity is populated, a matching quantity change exists, updatedPrice.perUnitOf matches the sibling quantity's unit, AND the price itself (both value and datedValue schedule) did not change (e.g. an equity partial termination or scheduled quantity step change that only adjusts the quantity). When the price also changed - as in a stock split, where quantity and price both scale by inverse factors so total notional is preserved by construction - the existing derivedQuantity is retained. Prices without derivedQuantity, or where perUnitOf does not match the sibling unit (e.g. spread on an interest-rate payout, or currency-only PriceQuantity rows), are returned unchanged.">
     inputs:
         originalPrice PriceSchedule (0..1)
         updatedPrice PriceSchedule (0..1)
             [metadata location]
         siblingQuantity NonNegativeQuantitySchedule (0..1)
+        change PriceQuantity (0..*)
     output:
         rescaledPrice PriceSchedule (0..1)
             [metadata location]
+
+    alias changeMatching:
+        SplitQuantityChange(change)
+            filter UnitEquals(item -> quantity -> unit, siblingQuantity -> unit)
+            then first
+
+    alias changeEffectiveDate:
+        AdjustableDateResolution(changeMatching -> effectiveDate -> adjustableDate)
 
     alias priceValueUnchanged:
         (originalPrice -> value is absent and updatedPrice -> value is absent)
             or originalPrice -> value = updatedPrice -> value
 
     alias priceUnchanged:
-        priceValueUnchanged
-            and PriceDatedValuesEqual(originalPrice -> datedValue, updatedPrice -> datedValue)
+        priceValueUnchanged and PriceDatedValuesEqual(
+                originalPrice -> datedValue,
+                updatedPrice -> datedValue
+            )
 
     alias shouldRescale:
         updatedPrice -> derivedQuantity exists
             and siblingQuantity exists
+            and (change is absent or changeMatching exists)
             and updatedPrice -> perUnitOf exists
-            and UnitEquals(updatedPrice -> perUnitOf, siblingQuantity -> unit)
-            and priceUnchanged
+            and UnitEquals(updatedPrice -> perUnitOf, siblingQuantity -> unit) and priceUnchanged
 
     alias effectiveQuantityValue:
         if siblingQuantity -> multiplier -> value exists
@@ -79,36 +91,51 @@ func RescaleDerivedQuantity: <"Keeps price.derivedQuantity consistent with its s
         if effectiveQuantityValue exists and updatedPrice -> value exists
         then effectiveQuantityValue * updatedPrice -> value
 
-    alias scheduleDates:
-        [
-            updatedPrice -> derivedQuantity -> datedValue -> date,
-            updatedPrice -> datedValue -> date,
-            siblingQuantity -> datedValue -> date
-        ]
+    alias candidateScheduleDates:
+        [updatedPrice -> derivedQuantity -> datedValue -> date, updatedPrice -> datedValue -> date, siblingQuantity -> datedValue -> date]
             distinct
             then sort
 
+    alias preEffectiveDerivedDates:
+        updatedPrice -> derivedQuantity -> datedValue
+            filter date < changeEffectiveDate
+            then extract date
+
+    alias effectiveScheduleDates: candidateScheduleDates filter item >= changeEffectiveDate
+
+    alias filteredScheduleDates:
+        [preEffectiveDerivedDates, effectiveScheduleDates] distinct then sort
+
+    alias scheduleDates:
+        if changeEffectiveDate exists
+        then filteredScheduleDates
+        else candidateScheduleDates
+
     set rescaledPrice: updatedPrice
     set rescaledPrice -> derivedQuantity -> value:
-        if shouldRescale and rescaledScalarAmount exists and rescaledScalarAmount >= 0
+        if shouldRescale
+                and updatedPrice -> derivedQuantity -> value exists
+                and rescaledScalarAmount exists and rescaledScalarAmount >= 0
         then rescaledScalarAmount
         else updatedPrice -> derivedQuantity -> value
     set rescaledPrice -> derivedQuantity -> datedValue:
         if shouldRescale and scheduleDates exists
         then scheduleDates
-                extract
-                    RescaleDerivedDatedValue(
-                            item,
-                            updatedPrice,
-                            siblingQuantity
-                        )
+            extract
+                RescaleDerivedDatedValue(
+                        item,
+                        updatedPrice,
+                        siblingQuantity,
+                        changeEffectiveDate
+                    )
         else updatedPrice -> derivedQuantity -> datedValue
 
-func RescaleDerivedDatedValue: <"Computes or rescales the derivedQuantity datedValue entry for a given schedule step date using the effective sibling quantity (including multiplier when present) and effective price on or prior to that step date.">
+func RescaleDerivedDatedValue: <"Computes or rescales the derivedQuantity datedValue entry for a given schedule step date using the effective sibling quantity (including multiplier when present) and effective price on or prior to that step date, preserving existing derivedQuantity entries prior to changeEffectiveDate when an effective date is specified.">
     inputs:
         stepDate date (1..1)
         updatedPrice PriceSchedule (0..1)
         siblingQuantity NonNegativeQuantitySchedule (0..1)
+        changeEffectiveDate date (0..1)
     output:
         rescaledDatedValue NonNegativeDatedValue (0..1)
 
@@ -116,6 +143,9 @@ func RescaleDerivedDatedValue: <"Computes or rescales the derivedQuantity datedV
         updatedPrice -> derivedQuantity -> datedValue
             filter date = stepDate
             then first
+
+    alias isBeforeEffectiveDate:
+        changeEffectiveDate exists and stepDate < changeEffectiveDate
 
     alias matchingQuantityDatedValue:
         siblingQuantity -> datedValue
@@ -145,9 +175,14 @@ func RescaleDerivedDatedValue: <"Computes or rescales the derivedQuantity datedV
         then effectiveQuantityForDate * effectivePriceForDate
 
     set rescaledDatedValue:
-        if rescaledAmount exists and rescaledAmount >= 0
+        if isBeforeEffectiveDate
+        then existingDerivedDatedValue
+        else if rescaledAmount exists and rescaledAmount >= 0
         then if existingDerivedDatedValue exists
-            then UpdateNonNegativeDatedValueAmount(existingDerivedDatedValue, rescaledAmount)
+            then UpdateNonNegativeDatedValueAmount(
+                        existingDerivedDatedValue,
+                        rescaledAmount
+                    )
             else NonNegativeDatedValue {
                 date: stepDate,
                 value: rescaledAmount
@@ -171,8 +206,7 @@ func PriceDatedValuesEqual: <"Checks whether two DatedValue schedules contain th
     output:
         result boolean (1..1)
 
-    alias sameCount:
-        d1 count = d2 count
+    alias sameCount: d1 count = d2 count
 
     alias d1MatchesD2:
         d1 is absent
@@ -182,7 +216,8 @@ func PriceDatedValuesEqual: <"Checks whether two DatedValue schedules contain th
                         filter date = item1 -> date and value = item1 -> value
                         then exists
                 ]
-                then all = True)
+                then all = True
+                )
 
     alias d2MatchesD1:
         d2 is absent
@@ -192,10 +227,10 @@ func PriceDatedValuesEqual: <"Checks whether two DatedValue schedules contain th
                         filter date = item2 -> date and value = item2 -> value
                         then exists
                 ]
-                then all = True)
+                then all = True
+                )
 
-    set result:
-        sameCount and d1MatchesD2 and d2MatchesD1
+    set result: sameCount and d1MatchesD2 and d2MatchesD1
 
 // TODO uncomment usage to support matching on PriceQuantity observable
 func FilterChangePriceQuantity: <"Filter the change PriceQuantity list to match on Observable if present.">

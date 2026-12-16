@@ -19,6 +19,7 @@ import cdm.base.staticdata.party.Party;
 import cdm.base.staticdata.party.metafields.ReferenceWithMetaParty;
 import cdm.event.common.*;
 import cdm.event.common.functions.CalculateReset;
+import cdm.event.common.functions.Create_QuantityChange;
 import cdm.event.workflow.EventInstruction;
 import cdm.event.workflow.EventTimestamp;
 import cdm.event.workflow.EventTimestampQualificationEnum;
@@ -95,6 +96,9 @@ public class BusinessEventExecutionTest extends AbstractExampleTest {
 
     @Inject
     CalculateReset calculateResetFunc;
+
+    @Inject
+    Create_QuantityChange createQuantityChangeFunc;
 
     @Inject
     UpdateAmountForEachMatchingQuantity updateAmountForEachMatchingQuantityFunc;
@@ -546,11 +550,109 @@ public class BusinessEventExecutionTest extends AbstractExampleTest {
     }
 
     @Test
+    void mustPreservePreEffectiveDerivedQuantityStepsOnScheduledCreateQuantityChangeDecrease() {
+        TradeState baseTradeState = ResourcesUtils.getObjectAndResolveReferences(
+                TradeState.class,
+                "ingest/output/fpml-confirmation-to-trade-state/fpml-5-10-products-equity/eqs-ex01-single-underlyer-execution-long-form.json");
+        assertNotNull(baseTradeState, "base TradeState must not be null");
+
+        UnitType shareUnit = UnitType.builder().setFinancialUnit(FinancialUnitEnum.SHARE).build();
+        UnitType usdUnit = UnitType.builder().setCurrencyValue("USD").build();
+        Date februaryStepDate = Date.parse("2025-02-01");
+        Date juneStepDate = Date.parse("2025-06-01");
+        Identifier lotId = Identifier.builder()
+                .addAssignedIdentifier(AssignedIdentifier.builder().setIdentifierValue("LOT-1").build())
+                .build();
+
+        TradeLot baseLot = baseTradeState.getTrade().getTradeLot().get(0);
+        PriceQuantity baseSharePq = baseLot.getPriceQuantity().get(0);
+        PriceQuantity baseRatePq = baseLot.getPriceQuantity().get(1);
+
+        PriceSchedule scheduledSharePrice = baseSharePq.getPrice().get(0).getValue().toBuilder()
+                .setValue(new BigDecimal("10.00"))
+                .setUnit(usdUnit)
+                .setPerUnitOf(shareUnit)
+                .setPriceType(PriceTypeEnum.ASSET_PRICE)
+                .setDerivedQuantity(NonNegativeQuantitySchedule.builder()
+                        .setValue(new BigDecimal("1000.00"))
+                        .setUnit(usdUnit)
+                        .addDatedValue(NonNegativeDatedValue.builder().setDate(februaryStepDate).setValue(new BigDecimal("1000.00")).build())
+                        .addDatedValue(NonNegativeDatedValue.builder().setDate(juneStepDate).setValue(new BigDecimal("2000.00")).build())
+                        .build())
+                .build();
+
+        // Initial quantity is 100 shares with the first scheduled quantity step in June (200 shares); no February quantity step exists.
+        NonNegativeQuantitySchedule scheduledShareQty = baseSharePq.getQuantity().getValue().toBuilder()
+                .setValue(new BigDecimal("100"))
+                .setUnit(shareUnit)
+                .setDatedValue(List.of(
+                        NonNegativeDatedValue.builder().setDate(juneStepDate).setValue(new BigDecimal("200")).build()))
+                .build();
+
+        PriceQuantity scheduledSharePq = baseSharePq.toBuilder()
+                .setPriceValue(List.of(scheduledSharePrice))
+                .setQuantityValue(scheduledShareQty)
+                .build();
+
+        TradeLot scheduledLot = baseLot.toBuilder()
+                .setLotIdentifier(List.of(lotId))
+                .setPriceQuantity(List.of(scheduledSharePq, baseRatePq))
+                .build();
+
+        TradeState beforeTradeState = baseTradeState.toBuilder()
+                .setTrade(baseTradeState.getTrade().toBuilder()
+                        .setTradeLot(List.of(scheduledLot))
+                        .build())
+                .build();
+
+        PriceQuantity juneDecreasePq = PriceQuantity.builder()
+                .setQuantityValue(NonNegativeQuantitySchedule.builder()
+                        .setValue(new BigDecimal("50"))
+                        .setUnit(shareUnit)
+                        .build())
+                .setEffectiveDate(AdjustableOrRelativeDate.builder()
+                        .setAdjustableDate(AdjustableDate.builder().setUnadjustedDate(juneStepDate).build())
+                        .build())
+                .build();
+
+        QuantityChangeInstruction decreaseInstruction = QuantityChangeInstruction.builder()
+                .addChange(juneDecreasePq)
+                .setDirection(QuantityChangeDirectionEnum.DECREASE)
+                .setLotIdentifier(List.of(lotId))
+                .build();
+
+        // 1. Direct Create_QuantityChange execution
+        TradeState afterQuantityChangeState = createQuantityChangeFunc.evaluate(decreaseInstruction, beforeTradeState);
+        PriceQuantity afterDirectSharePq = afterQuantityChangeState.getTrade().getTradeLot().get(0).getPriceQuantity().get(0);
+        assertEquals(1, afterDirectSharePq.getQuantity().getValue().getDatedValue().size(), "Quantity datedValue schedule must keep the single June step");
+        assertEquals(0, new BigDecimal("150").compareTo(afterDirectSharePq.getQuantity().getValue().getDatedValue().get(0).getValue()), "June quantity step must decrease from 200 to 150 shares");
+
+        PriceSchedule afterDirectPrice = afterDirectSharePq.getPrice().get(0).getValue();
+        assertEquals(0, new BigDecimal("10.00").compareTo(afterDirectPrice.getValue()), "Price must remain unchanged at USD 10.00");
+        List<? extends NonNegativeDatedValue> directDerivedSteps = afterDirectPrice.getDerivedQuantity().getDatedValue();
+        assertEquals(2, directDerivedSteps.size(), "Scheduled derivedQuantity must retain both February and June steps");
+        assertEquals(februaryStepDate, directDerivedSteps.get(0).getDate(), "First derivedQuantity step date must remain February");
+        assertEquals(0, new BigDecimal("1000.00").compareTo(directDerivedSteps.get(0).getValue()), "February derivedQuantity prior to June effectiveDate must remain USD 1,000.00");
+        assertEquals(juneStepDate, directDerivedSteps.get(1).getDate(), "Second derivedQuantity step date must remain June");
+        assertEquals(0, new BigDecimal("1500.00").compareTo(directDerivedSteps.get(1).getValue()), "June derivedQuantity on effectiveDate must rescale to USD 1,500.00");
+
+        // 2. Full BusinessEvent / AcceptedWorkflowStep validation path
+        PrimitiveInstruction primitiveInstruction = PrimitiveInstruction.builder().setQuantityChange(decreaseInstruction).build();
+        WorkflowStep ws = mustCreateAcceptedWorkflowStepAsExpected(primitiveInstruction, beforeTradeState, null);
+        PriceSchedule afterWorkflowPrice = ws.getBusinessEvent().getAfter().get(0).getTrade().getTradeLot().get(0).getPriceQuantity().get(0).getPrice().get(0).getValue();
+        List<? extends NonNegativeDatedValue> workflowDerivedSteps = afterWorkflowPrice.getDerivedQuantity().getDatedValue();
+        assertEquals(2, workflowDerivedSteps.size(), "Accepted workflow step must retain both February and June derivedQuantity steps");
+        assertEquals(0, new BigDecimal("1000.00").compareTo(workflowDerivedSteps.get(0).getValue()), "Accepted workflow step must preserve February derivedQuantity at USD 1,000.00");
+        assertEquals(0, new BigDecimal("1500.00").compareTo(workflowDerivedSteps.get(1).getValue()), "Accepted workflow step must rescale June derivedQuantity to USD 1,500.00");
+    }
+
+    @Test
     void mustRescaleDerivedQuantityDatedValuesOnScheduledQuantityChange() {
         UnitType shareUnit = UnitType.builder().setFinancialUnit(FinancialUnitEnum.SHARE).build();
         UnitType usdUnit = UnitType.builder().setCurrencyValue("USD").build();
-        Date stepDate1 = Date.parse("2025-01-01");
+        Date stepDate1 = Date.parse("2025-02-01");
         Date stepDate2 = Date.parse("2025-06-01");
+        Date stepDate3 = Date.parse("2025-09-01");
 
         PriceSchedule initialPrice = PriceSchedule.builder()
                 .setValue(new BigDecimal("10.00"))
@@ -562,14 +664,15 @@ public class BusinessEventExecutionTest extends AbstractExampleTest {
                         .setUnit(usdUnit)
                         .addDatedValue(NonNegativeDatedValue.builder().setDate(stepDate1).setValue(new BigDecimal("1000.00")).build())
                         .addDatedValue(NonNegativeDatedValue.builder().setDate(stepDate2).setValue(new BigDecimal("2000.00")).build())
+                        .addDatedValue(NonNegativeDatedValue.builder().setDate(stepDate3).setValue(new BigDecimal("3000.00")).build())
                         .build())
                 .build();
 
         NonNegativeQuantitySchedule shareQty = NonNegativeQuantitySchedule.builder()
                 .setValue(new BigDecimal("100"))
                 .setUnit(shareUnit)
-                .addDatedValue(NonNegativeDatedValue.builder().setDate(stepDate1).setValue(new BigDecimal("100")).build())
                 .addDatedValue(NonNegativeDatedValue.builder().setDate(stepDate2).setValue(new BigDecimal("200")).build())
+                .addDatedValue(NonNegativeDatedValue.builder().setDate(stepDate3).setValue(new BigDecimal("300")).build())
                 .build();
 
         PriceQuantity initialPq = PriceQuantity.builder()
@@ -594,9 +697,10 @@ public class BusinessEventExecutionTest extends AbstractExampleTest {
 
         PriceSchedule resultPrice = updated.get(0).getPrice().get(0).getValue();
         List<? extends NonNegativeDatedValue> derivedDatedValues = resultPrice.getDerivedQuantity().getDatedValue();
-        assertEquals(2, derivedDatedValues.size(), "Scheduled derivedQuantity must retain both step dates");
-        assertEquals(0, new BigDecimal("1000.00").compareTo(derivedDatedValues.get(0).getValue()), "Step prior to effectiveDate must remain unchanged");
+        assertEquals(3, derivedDatedValues.size(), "Scheduled derivedQuantity must retain all three step dates");
+        assertEquals(0, new BigDecimal("1000.00").compareTo(derivedDatedValues.get(0).getValue()), "Step prior to effectiveDate must remain unchanged even without a matching quantity step");
         assertEquals(0, new BigDecimal("1500.00").compareTo(derivedDatedValues.get(1).getValue()), "Step on effectiveDate must rescale to updated quantity * price");
+        assertEquals(0, new BigDecimal("2500.00").compareTo(derivedDatedValues.get(2).getValue()), "Subsequent steps after effectiveDate must also rescale to updated quantity * price");
     }
 
     @Test
