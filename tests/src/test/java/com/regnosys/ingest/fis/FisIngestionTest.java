@@ -54,15 +54,6 @@ public class FisIngestionTest extends IngestionTest<WorkflowStep> {
         return readExpectationsFrom(EXPECTATION_FILES);
     }
 
-    /**
-     * Even though this method static, junit calls this one instead of the super class tearDown.
-     * This override is necessary because the super class calls IngestionFactory.getInstance() (i.e. with no param)
-     * which throws an exception because no default instance exists.
-     */
-    @AfterAll // 
-    static void tearDown() {
-        IngestionFactory.getInstance(ENV_INSTANCE_NAME).clear();
-    }
 
     public void updateExpectations() {
 
