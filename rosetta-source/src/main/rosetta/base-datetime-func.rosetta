@@ -318,6 +318,18 @@ func IsBusinessDay: <"returns an indicator of whether the supplied date is a goo
     set isGoodBusinessDay:
         if weekend then False else if holiday then False else True
 
+func BusinessDaysBetween: <"Counts business days in the half-open period [startDate, endDate), applying IsBusinessDay to each date with the supplied business centers. Implemented as a loop in Java so that long periods do not recurse once per calendar day.">
+    [codeImplementation]
+    inputs:
+        startDate date (1..1) <"The first date of the period, included in the count if it is a business day.">
+        endDate date (1..1) <"The end of the period, excluded from the count.">
+        businessCenters BusinessCenter (0..*) <"The business centers whose weekends and holidays apply.">
+    output:
+        businessDays int (1..1) <"The number of business days from startDate inclusive to endDate exclusive.">
+
+    condition OrderedDates: <"The end date must not precede the start date.">
+        startDate <= endDate
+
 func AddBusinessDays: <"Returns a good business date that has been offset by the given number of business days given the supplied business centers. A negative value implies an earlier date (before the supplied originalDate), and a positive value a later date (after the supplied date).">
     inputs:
         originalDate date (1..1) <"date to be shifted. If not a good business day, a supplied shift of 0 will shift it to the next business day">
