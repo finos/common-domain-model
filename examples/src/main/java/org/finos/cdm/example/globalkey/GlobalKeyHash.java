@@ -1,3 +1,7 @@
+/*
+ * Copyright 2021 FINOS and CDM Participants
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package org.finos.cdm.example.globalkey;
 
 import cdm.product.asset.InterestRatePayout;

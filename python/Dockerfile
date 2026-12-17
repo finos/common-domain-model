@@ -1,3 +1,8 @@
+#
+# Copyright 2021 FINOS and CDM Participants
+# SPDX-License-Identifier: Apache-2.0
+#
+
 # Building the Docker image:
 #   docker build -t rosetta-python-gen -f python/Dockerfile .
 # Stadard usage (output will be visible in Docker logs):

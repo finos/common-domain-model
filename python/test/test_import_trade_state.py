@@ -1,3 +1,8 @@
+#
+# Copyright 2021 FINOS and CDM Participants
+# SPDX-License-Identifier: Apache-2.0
+#
+
 '''test the generated Python'''
 # pylint: disable=import-outside-toplevel at top, unused-import
 import pytest

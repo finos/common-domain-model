@@ -1,3 +1,7 @@
+/*
+ * Copyright 2021 FINOS and CDM Participants
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package cdm.event.instructioncomposition.reset.functions;
 
 import cdm.base.datetime.Offset;
