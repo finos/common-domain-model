@@ -69,7 +69,7 @@ if [[ -n "${FPML_VERSION}" ]]; then
 fi
 
 # Run the generator
-java -cp "/tmp/${GENERATOR_JAR}" com.regnosys.rosetta.generator.python.PythonCodeGeneratorCLI -s "${CDM_ROSETTA}" -t "${PYTHON_TARGET}" -p "${PYTHON_PACKAGE_NAME}" -x "${NAMESPACE_PREFIX}" -v "${CDM_VERSION}"
+java -cp "/tmp/${GENERATOR_JAR}" com.regnosys.rosetta.generator.python.PythonCodeGeneratorCLI -s "${CDM_ROSETTA}" -t "${PYTHON_TARGET}" -p "${PYTHON_PACKAGE_NAME}" -x "${NAMESPACE_PREFIX}" -v "${CDM_VERSION}" --license-file "${PROJECT_ROOT}/LICENSE.spdx"
 
 export PYTHONDONTWRITEBYTECODE=1
 python3 -m venv ./.pyenv
@@ -79,7 +79,9 @@ python3 -m pip install --upgrade pip
 cd "${PYTHON_TARGET}"
 
 # Build and install the generated Python package
-cp "${PROJECT_ROOT}/python/README.md" .
+# setuptools puts LICENSE* and NOTICE* beside the package into the wheel
+cp "${PROJECT_ROOT}/python/README.md" "${PROJECT_ROOT}/LICENSE.md" "${PROJECT_ROOT}/NOTICE.md" .
+cp "${PROJECT_ROOT}/LICENSES/SOURCE-CODE-LICENSE" LICENSE-SOURCE-CODE
 python3 -m pip wheel --no-deps --only-binary :all: --wheel-dir . .
 WHEEL_FILE=$(ls ./*-*-py3-none-any.whl | head -n 1)
 if [[ ! -f "${WHEEL_FILE}" ]]; then
