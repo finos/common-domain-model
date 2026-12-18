@@ -23,6 +23,16 @@ class RoundToNearestTest extends AbstractFunctionTest {
 	}
 
 	@Test
+	void shouldRoundNonTerminatingQuotients() {
+		assertEquals(new BigDecimal("1002000"), roundToNearest.evaluate(new BigDecimal("1000001.23"), new BigDecimal("3000"), RoundingModeEnum.UP));
+		assertEquals(new BigDecimal("999000"), roundToNearest.evaluate(new BigDecimal("1000001.23"), new BigDecimal("3000"), RoundingModeEnum.DOWN));
+		assertEquals(new BigDecimal("-1002000"), roundToNearest.evaluate(new BigDecimal("-1000001.23"), new BigDecimal("3000"), RoundingModeEnum.UP));
+		assertEquals(new BigDecimal("-999000"), roundToNearest.evaluate(new BigDecimal("-1000001.23"), new BigDecimal("3000"), RoundingModeEnum.DOWN));
+		assertEquals(new BigDecimal("0.09"), roundToNearest.evaluate(new BigDecimal("0.08"), new BigDecimal("0.03"), RoundingModeEnum.UP));
+		assertEquals(new BigDecimal("0.06"), roundToNearest.evaluate(new BigDecimal("0.08"), new BigDecimal("0.03"), RoundingModeEnum.DOWN));
+	}
+
+	@Test
 	void shouldRoundDownToNearest() {
 		assertEquals(BigDecimal.valueOf(100), roundToNearest.evaluate(BigDecimal.valueOf(100.01), BigDecimal.valueOf(100), RoundingModeEnum.DOWN));
 		assertEquals(BigDecimal.valueOf(100), roundToNearest.evaluate(BigDecimal.valueOf(199.9), BigDecimal.valueOf(100), RoundingModeEnum.DOWN));

@@ -9,8 +9,7 @@ public class RoundToNearestImpl extends RoundToNearest {
 
 	@Override
 	protected BigDecimal doEvaluate(BigDecimal value, BigDecimal nearest, RoundingModeEnum roundingMode) {
-		return value.divide(nearest)
-				.setScale(0, toRoundingMode(roundingMode))
+		return value.divide(nearest, 0, toRoundingMode(roundingMode))
 				.multiply(nearest);
 	}
 
