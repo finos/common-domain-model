@@ -10,6 +10,10 @@ type GlobalMasterSecuritiesLendingAgreement extends MasterAgreementBase: <"The s
     collateral CollateralSpecification (1..1) <"The definitions regarding collateral relating to the GMSLA.">
     baseCurrency BaseCurrency (1..1) <"The definitions regarding base currency determinations relating to the GMSLA.">
     eventsOfDefault EventsOfDefault (1..1) <"The definitions regarding any different events of default relating to the GMSLA.">
+    defaultInterest DefaultInterest (1..1) <"The definitions regarding the rate of default interest relating to the GMSLA.">
+    partyPreparingAgreement Counterparty (1..*) <"Which party is perparing this agreement?">
+    processAgent ProcessAgent (1..1) <"The definitions regarding the appointment of process agents in the GMSLA.">
+    actingAsAgent ActingAsAgent (1..1) <"The definitions regarding parties acting as agents in the GMSLA.">
 
 type CollateralSpecification: <"The definitions regarding collateral relating to the GMSLA.">
     standardDefinitionOfMarketValueUsed boolean (1..1) <"Is the standard definition of 'Market Value' used in the GMSLA?">
@@ -49,3 +53,36 @@ type Aggregation: <"The definitions for whether aggregation applies to the GMSLA
     aggregationType AggregationSpecificationEnum (1..1) <"How is the mark to market value determined?">
     loansCanBeGrouped boolean (1..1) <"The mark to market can be defined separately for different groups of loans.">
     otherDetails string (0..1) <"Any specfic elections that are not captured by the above options, such as grouping information.">
+
+type DefaultInterest: <"The definitions regarding which party decides the default interest rate contained inside the GMSLA.">
+    rateOfDefaultInterestForParagraphElevenPointSeven DefaultInterestRatePartyEnum (1..1) <"How is the rate of default interest determined for the purposes of paragraph 11.7?">
+    rateOfDefaultInterestForAllOtherPurposes DefaultInterestRatePartyEnum (1..1) <"How is the rate of default interest determined for all other purposes?">
+    rateOfDefaultInterestOther string (0..1) <"If the rate of default interest is captured in a different manner, it can be provided here.">
+
+type ProcessAgent: <"The definitions regarding what each party has elected for regarding the appointment of process agents.">
+    partyElection ProcessAgentElection (2..2) <"The specific process agent details for the respective parties signing the GMSLA.">
+
+type ProcessAgentElection: <"The individual elections for each party regarding process agents.">
+    party CounterpartyRoleEnum (1..1) <"The specified party.">
+    agentAppointed boolean (1..1) <"Has the specified party already appointed a process agent?">
+    agentToBeAppointed boolean (1..1) <"A process agent will be appointed for the party, but is not yet specified.">
+    processAgentOther string (0..1) <"Optional string to capture any further information regarding the appointment of a process agent">
+    agent Party (0..1) <"If a process agent is or will be appointed, it can be defined here.">
+
+    condition AgentCannotBeAppointedAndToBeAppointed: <"A validation rule to ensure that an election cannot have both an agent appointed and an agent to be appointed.">
+    if agentToBeAppointed then agentAppointed = False
+
+    condition AgentCannotBeAppointedAndToBeAppointed: <"A validation rule to ensure that an election cannot have both an agent appointed and an agent to be appointed.">
+    if agentAppointed then agentToBeAppointed = False
+
+type ActingAsAgent: <"The definitions regarding whether each party may act as an agent, will always act as an agent and whether the addendum for pooled principal transactions applies.">
+    partylection ActingAsAgentElection (2..2) <"The specific acting as agent election for the respective party signing the GMSLA.">
+
+type ActingAsAgentElection: <"The individual elections for each party regarding agency.">
+    party CounterpartyRoleEnum (1..1) <"The specified party.">
+    mayActAsAgent boolean (1..1) <"Indicates whether the specified party MAY act as an agent.">
+    willAlwaysActAsAgent boolean (1..1) <"Indicates whether the specified party WILL ALWAYS act as an agent.">
+    pooledPrincipalTransactionsApply boolean (0..1) <"Indicates whether the Addednum for Pooled Principal Transactions shall apply or not.">
+    pooledPrincipalTransactionsMayApply boolean (0..1) <"Optional field to allow specifying that Pooled Principal Transactions MAY apply.">
+    pooledPinricpalTransactionsOther string (0..1) <"Optional string to capture more information regarding Pooled Principal Transactions not covered by booleans in this class.">
+    partyActingAsAgentOther string (0..1) <"Optional string to capture more information regarding party acting as agent not covered by booleans in this class.">
