@@ -57,6 +57,7 @@ public class CdmRuntimeModule extends AbstractModule {
         bind(AddDays.class).to(bindAddDays());
         bind(DayOfWeek.class).to(bindDayOfWeek());
         bind(DateDifference.class).to(bindDateDifference());
+        bind(BusinessDaysBetween.class).to(bindBusinessDaysBetween());
         bind(LeapYearDateDifference.class).to(bindLeapYearDateDiff());
         bind(CalculationPeriodRange.class).to(bindCalculationPeriodRange());
         bind(CalculationPeriod.class).to(bindCalculationPeriod());
@@ -157,6 +158,10 @@ public class CdmRuntimeModule extends AbstractModule {
 
     protected Class<? extends DateDifference> bindDateDifference() {
         return DateDifferenceImpl.class;
+    }
+
+    protected Class<? extends BusinessDaysBetween> bindBusinessDaysBetween() {
+        return BusinessDaysBetweenImpl.class;
     }
 
     protected Class<? extends LeapYearDateDifference> bindLeapYearDateDiff() {
