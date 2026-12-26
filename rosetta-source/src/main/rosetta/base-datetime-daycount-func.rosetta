@@ -111,7 +111,7 @@ func YearFraction(dayCountFractionEnum: DayCountFractionEnum -> _30E_360_ISDA): 
     alias endMonth: <"The calendar month, expressed as a number, in which the day immediately following the last day included in the Calculation Period or Compounding Period falls.">
         endDate -> month
 
-    alias startDay:
+    alias startDay: <"2006 ISDA Definitions 4.16(h) / 2021 ISDA Definitions 4.6.1(viii): D1 is the first calendar day, expressed as a number, of the Calculation Period or Compounding Period, unless (i) that day is the last day of February or (ii) such number would be 31, in which case D1 will be 30.">
         if startDateIsInLeapYear = False
                     and startDate -> month = 2
                     and startDate -> day = 28
@@ -120,15 +120,15 @@ func YearFraction(dayCountFractionEnum: DayCountFractionEnum -> _30E_360_ISDA): 
                     and startDate -> day = 29
                 or startDate -> day = 31
         then 30
-        else endDate -> day
+        else startDate -> day
 
-    alias endDay:
-        if endDateIsInLeapYear = False and endDate -> month = 2 and endDate -> day = 28
-                or endDateIsInLeapYear = True
-                    and endDate -> month = 2
-                    and endDate -> day = 29
+    alias endDay: <"2006 ISDA Definitions 4.16(h) / 2021 ISDA Definitions 4.6.1(viii): D2 is the calendar day, expressed as a number, immediately following the last day included in the Calculation Period or Compounding Period, unless (i) that day is the last day of February but not the Termination Date or (ii) such number would be 31, in which case D2 will be 30. If no termination date is provided, the last day of February rule applies.">
+        if (endDateIsInLeapYear = False and endDate -> month = 2 and endDate -> day = 28
+                    or endDateIsInLeapYear = True
+                        and endDate -> month = 2
+                        and endDate -> day = 29)
+                and (terminationDate is absent or endDate <> terminationDate)
                 or endDate -> day = 31
-                or endDate = terminationDate
         then 30
         else endDate -> day
     set result:
