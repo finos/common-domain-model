@@ -1,3 +1,7 @@
+/*
+ * Copyright 2021 FINOS and CDM Participants
+ * SPDX-License-Identifier: Apache-2.0
+ */
 package cdm.ingest.fpml.confirmation.pricequantity.functions;
 
 import cdm.base.math.DatedValue;

@@ -1,3 +1,7 @@
+/*
+ * Copyright 2021 FINOS and CDM Participants
+ * SPDX-License-Identifier: Apache-2.0
+ */
 /**
  * Centralized CDM schema version configuration
  * Update this file when new CDM versions are released
